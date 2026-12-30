@@ -1,0 +1,29 @@
+public class InactiveAccountBatch implements Database.Batchable<sObject> {
+
+    public Database.QueryLocator start(Database.BatchableContext bc) {
+        Date cutOff = Date.today().addDays(-90);
+
+        String query = 'SELECT Id, Account_Status__c, LastActivityDate FROM Account ' +
+                       'WHERE Account_Status__c = \'Active\' ' +
+                       'AND LastActivityDate != null ' +
+                       'AND LastActivityDate < :cutOff';
+
+        return Database.getQueryLocator(query);
+    }
+
+    public void execute(Database.BatchableContext bc, List<Account> accList) {
+        List<Account> updateList = new List<Account>();
+
+        for (Account acc : accList) {
+            acc.Account_Status__c = 'Inactive';
+            updateList.add(acc);
+        }
+
+        update updateList;
+    }
+
+    // finish - runs at the end
+    public void finish(Database.BatchableContext bc) {
+        System.debug('Batch is finished');
+    }
+}
